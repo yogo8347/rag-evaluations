@@ -2,6 +2,10 @@
 
 Two small notebooks that test a retrieval-augmented (RAG) chatbot against the same model answering with no retrieval. Both run in Google Colab with a Gemini API key stored in Colab Secrets as GOOGLE_API_KEY (no key is stored in the notebooks).
 
+## Run it
+1. Open a notebook in Google Colab and add your Gemini key as a Colab secret named `GOOGLE_API_KEY`.
+2. Run all cells. The first cell installs what it needs: `langchain-community`, `langchain-text-splitters`, `langchain-google-genai`, `chromadb` and `sentence-transformers` (the physics notebook also needs `pypdf`).
+
 ## How the test works
 1. Auto-generate 20 questions (with reference answers) from random chunks of the documents.
 2. Answer each question three ways.

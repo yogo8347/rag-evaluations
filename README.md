@@ -36,3 +36,7 @@ Four open-access arXiv papers (topological insulators, quantum spin liquids, tim
 - Questions are generated from the same chunks the chatbot searches, and the grader is the same model family, so treat the numbers as a sanity check, not a benchmark.
 - In the meeting test the baseline was allowed to say "I don't know", so it does not measure hallucination. The physics baseline was forced to answer.
 - Run once with a single random seed.
+
+## License
+
+Released under the [MIT License](LICENSE).

@@ -1,0 +1,31 @@
+{"question": "What are the core hours on weekdays?", "evidence": "10:00 to 15:00", "source": "handbook.md"}
+{"question": "How many days of annual leave does an employee get?", "evidence": "24 days of paid annual leave", "source": "handbook.md"}
+{"question": "Until when can unused leave be carried over?", "evidence": "until 31 March of the next year", "source": "handbook.md"}
+{"question": "From which day of sickness is a doctor's note required?", "evidence": "from the fourth consecutive day", "source": "handbook.md"}
+{"question": "How long is parental leave for the second parent?", "evidence": "eight weeks for the second parent", "source": "handbook.md"}
+{"question": "What is the hotel cap per night in cities?", "evidence": "140 euros per night in cities", "source": "handbook.md"}
+{"question": "Within how many days must expense claims be submitted?", "evidence": "within 30 days of the purchase", "source": "handbook.md"}
+{"question": "Which laptops can new starters choose from?", "evidence": "the Orchard 14, the Orchard 16 or the Tern X1", "source": "handbook.md"}
+{"question": "What should I do if my laptop is stolen?", "evidence": "within 24 hours so that the device can be wiped", "source": "handbook.md"}
+{"question": "How long must a password be?", "evidence": "at least fourteen characters", "source": "security.md"}
+{"question": "Which password manager is mandatory?", "evidence": "Keystone is mandatory", "source": "security.md"}
+{"question": "When are accounts of departing staff disabled?", "evidence": "disabled at 17:00 on their last working day", "source": "security.md"}
+{"question": "How quickly must phishing be reported?", "evidence": "within one hour", "source": "security.md"}
+{"question": "How fast does the on-call engineer acknowledge an incident overnight?", "evidence": "within two hours overnight", "source": "security.md"}
+{"question": "Where may customer data be stored?", "evidence": "Frankfurt region", "source": "security.md"}
+{"question": "How long are backups kept?", "evidence": "kept for 35 days", "source": "security.md"}
+{"question": "When is customer personal data deleted?", "evidence": "18 months after their last order", "source": "security.md"}
+{"question": "Who is my buddy and for how long do they help?", "evidence": "during your first three months", "source": "onboarding.txt"}
+{"question": "How long is the probation period?", "evidence": "probation period of six months", "source": "onboarding.txt"}
+{"question": "How big is the yearly learning budget?", "evidence": "1,200 euros per year", "source": "onboarding.txt"}
+{"question": "How many remote days per week are allowed after probation?", "evidence": "up to three days per week", "source": "onboarding.txt"}
+{"question": "What is the monthly remote work allowance?", "evidence": "40 euros per month", "source": "onboarding.txt"}
+{"question": "When are team days?", "evidence": "first Tuesday of each month", "source": "onboarding.txt"}
+{"question": "What is the company's policy on pets in the office?", "answerable": false}
+{"question": "How much is the annual bonus for senior engineers?", "answerable": false}
+{"question": "Which cloud provider hosts the Lantern portal?", "answerable": false}
+{"question": "What is the dress code for client meetings?", "answerable": false}
+{"question": "Does the company offer a pension plan and what is the employer contribution?", "answerable": false}
+{"question": "Who is the current CEO of Harbourlight?", "answerable": false}
+{"question": "How many employees work at Harbourlight?", "answerable": false}
+{"question": "What is the capital of Australia?", "answerable": false}

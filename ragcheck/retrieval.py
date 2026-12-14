@@ -1,0 +1,70 @@
+"""Retrievers. BM25 is built in (no dependencies); embeddings are optional (pip install 'ragcheck[embed]').
+Each retriever returns the top-k chunk indices and a `signal` in [0, 1] saying how well the best chunk matches the query;
+that signal is what a chatbot can use to say "I don't know"."""
+from __future__ import annotations
+
+import math
+import re
+from collections import Counter
+
+import numpy as np
+
+from .docs import Chunk
+
+_TOKEN = re.compile(r"[a-z0-9]+")
+STOP = frozenset("a an the of to in on for and or is are was were be been it its this that these those with as by at from what which who whom how why when where does did do has have had not no".split())
+
+
+def tokenize(text: str) -> list[str]:
+    return [t for t in _TOKEN.findall(text.lower()) if t not in STOP]
+
+
+class BM25:
+    name = "bm25"
+
+    def __init__(self, chunks: list[Chunk], k1=1.5, b=0.75):
+        self.k1, self.b = k1, b
+        self.docs = [Counter(tokenize(c.text)) for c in chunks]
+        self.len = np.array([sum(d.values()) for d in self.docs], dtype=float)
+        self.avg = self.len.mean() if len(self.len) else 1.0
+        df = Counter(t for d in self.docs for t in d)
+        n = len(self.docs)
+        self.idf = {t: math.log(1 + (n - f + 0.5) / (f + 0.5)) for t, f in df.items()}
+
+    def search(self, query: str, k: int):
+        q = tokenize(query)
+        scores = np.zeros(len(self.docs))
+        for i, d in enumerate(self.docs):
+            norm = self.k1 * (1 - self.b + self.b * self.len[i] / self.avg)
+            scores[i] = sum(self.idf[t] * d[t] * (self.k1 + 1) / (d[t] + norm) for t in q if t in d)
+        order = np.argsort(-scores, kind="stable")[:k]
+        # signal: share of the query's rare-word weight that the best chunk actually contains (0..1, comparable across queries)
+        total = sum(self.idf.get(t, math.log(1 + len(self.docs) + 0.5)) for t in set(q))
+        best = self.docs[order[0]] if len(order) else {}
+        covered = sum(self.idf.get(t, 0.0) for t in set(q) if t in best)
+        return [int(i) for i in order], (covered / total if total > 0 else 0.0)
+
+
+class Embedding:
+    name = "embed"
+
+    def __init__(self, chunks: list[Chunk], model="sentence-transformers/all-MiniLM-L6-v2"):
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ImportError as exc:
+            raise RuntimeError("embedding retrieval needs sentence-transformers:  pip install 'ragcheck[embed]'") from exc
+        self.model = SentenceTransformer(model)
+        self.vecs = self.model.encode([c.text for c in chunks], normalize_embeddings=True, show_progress_bar=False)
+
+    def search(self, query: str, k: int):
+        sims = self.vecs @ self.model.encode([query], normalize_embeddings=True, show_progress_bar=False)[0]
+        order = np.argsort(-sims, kind="stable")[:k]
+        return [int(i) for i in order], float(max(0.0, sims[order[0]]))
+
+
+def build(kind: str, chunks: list[Chunk]):
+    if kind == "bm25":
+        return BM25(chunks)
+    if kind == "embed":
+        return Embedding(chunks)
+    raise ValueError(f"unknown retriever {kind!r} (use bm25 or embed)")

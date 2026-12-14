@@ -58,20 +58,11 @@ What it reports:
 
 `examples/` holds a small fictional handbook with 23 answerable and 8 unanswerable questions. It is a smoke test, not a benchmark: 5 chunks is easy to search. Real use needs your own documents and 30+ questions (more is better). CI runs the tool on the demo and enforces a quality bar; 16 tests cover chunking, BM25, the metrics, the command line, and a deliberately broken retriever (the metrics must fall when retrieval is broken).
 
-BM25 is the built-in retriever; `--retriever embed` uses the same all-MiniLM-L6-v2 model as the notebooks. This does not replace the LLM-graded notebooks: it checks retrieval, not whether the generated answer is faithful.
+BM25 is the built-in retriever; `--retriever embed` uses the same all-MiniLM-L6-v2 model as the notebooks, and `--retriever hybrid` fuses the two (reciprocal-rank fusion). This does not replace the LLM-graded notebooks: it checks retrieval, not whether the generated answer is faithful.
 
-### Results on the notebooks' real corpora (BM25, chunks of 1250 with 250 overlap)
+### The two corpora are studied separately
 
-`examples/real/` has question sets for the two corpora above (`fetch_corpora.py` downloads them; nothing is stored here). Each question names a phrase the right passage contains, so the result does not depend on an LLM grader.
+* **Meeting transcript** (the focus, and the harder one): [examples/meeting/README.md](examples/meeting/README.md). Retrieval from informal speech is much weaker. Tuning set, a separate held-out set that was scored once, three retrievers (BM25, embeddings, hybrid), chunk sizes, and an honest list of what still fails.
+* **Physics papers**: [examples/physics/README.md](examples/physics/README.md). Retrieval from clean text is easy (BM25 hit@5 of 1.00).
 
-| Corpus | Questions | hit@1 | hit@3 | hit@5 | hit@8 | MRR | Refuses unanswerable at 90% answerable kept |
-|---|---|---|---|---|---|---|---|
-| Physics papers (587 chunks) | 30 answerable, 10 not | 0.70 | 0.97 | 1.00 | 1.00 | 0.83 | 70% (AUROC 0.90) |
-| Meeting transcript (63 chunks) | 24 answerable, 10 not | 0.63 | 0.75 | 0.75 | 0.88 | 0.70 | 70% (AUROC 0.83) |
-
-Findings:
-* **The meeting is much harder to retrieve from.** Informal, repetitive speech spreads one fact across many similar chunks: hit@5 is 0.75 against 1.00 for the papers, and a quarter of questions have no chunk containing their evidence in the top 5. This matches the notebooks, where 8 chunks beat 5 on the meeting (17 versus 16 correct) and made no difference on the physics papers (19 and 19). At 24 questions the interval on hit@5 is 0.58 to 0.92, so the gap between 5 and 8 chunks is suggestive, not proven.
-* **Chunk size makes no measurable difference** between 400 and 2000 characters on either corpus (every change is inside the intervals), so the notebooks' 1250 is fine.
-* **A retriever cannot reliably say "I don't know" by itself.** At a threshold that keeps 90% of answerable questions, about 30% of unanswerable ones still get through. A chatbot needs an answerability check in the prompt as well as a similarity cut-off.
-* Limits: the questions were written by one person (an AI assistant) after reading sampled passages, so wording sits close to the text, which favours keyword retrieval; embedding retrievers (`--retriever embed`) were not run here. Small samples, one meeting, four papers, so treat the numbers as a baseline to beat, not a benchmark.
-
+Both read their own question files; neither depends on the other.

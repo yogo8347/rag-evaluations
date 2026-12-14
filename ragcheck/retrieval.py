@@ -62,9 +62,30 @@ class Embedding:
         return [int(i) for i in order], float(max(0.0, sims[order[0]]))
 
 
+class Hybrid:
+    """Reciprocal-rank fusion of two retrievers (default BM25 + embeddings): a chunk ranks high if EITHER finds it.
+    Helps when questions reuse the document's words (keywords win) or paraphrase them (embeddings win).
+    signal = mean of the two retrievers' signals."""
+    name = "hybrid"
+
+    def __init__(self, a, b, k0: int = 60, depth: int = 60):
+        self.a, self.b, self.k0, self.depth = a, b, k0, depth
+
+    def search(self, query: str, k: int):
+        ra, sa = self.a.search(query, self.depth)
+        rb, sb = self.b.search(query, self.depth)
+        score: dict[int, float] = {}
+        for ranked in (ra, rb):
+            for rank, i in enumerate(ranked):
+                score[i] = score.get(i, 0.0) + 1.0 / (self.k0 + rank + 1)
+        return sorted(score, key=lambda i: (-score[i], i))[:k], (sa + sb) / 2
+
+
 def build(kind: str, chunks: list[Chunk]):
     if kind == "bm25":
         return BM25(chunks)
     if kind == "embed":
         return Embedding(chunks)
-    raise ValueError(f"unknown retriever {kind!r} (use bm25 or embed)")
+    if kind == "hybrid":
+        return Hybrid(BM25(chunks), Embedding(chunks))
+    raise ValueError(f"unknown retriever {kind!r} (use bm25, embed or hybrid)")

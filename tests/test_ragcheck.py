@@ -136,3 +136,12 @@ def test_cli_sweep_and_errors(corpus, capsys):
     rows = json.loads(capsys.readouterr().out)
     assert [r["chunk_size"] for r in rows] == [300, 800] and rows[0]["n_chunks"] > rows[1]["n_chunks"]
     assert main(["run", "/no/such/dir", str(q)]) == 2
+
+
+# ---- the shipped real-corpus question sets stay well formed (offline) ----
+@pytest.mark.parametrize("name", ["meeting", "physics"])
+def test_shipped_question_sets_are_valid(name):
+    from pathlib import Path
+    qs = metrics.load_questions(Path(__file__).resolve().parents[1] / "examples" / "real" / f"{name}_questions.jsonl")
+    texts = [q["question"] for q in qs]
+    assert len(set(texts)) == len(texts) and sum(q["answerable"] for q in qs) >= 24 and sum(not q["answerable"] for q in qs) >= 10

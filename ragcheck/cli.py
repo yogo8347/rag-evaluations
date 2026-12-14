@@ -90,7 +90,7 @@ def build_parser():
     def common(sp):
         sp.add_argument("docs", help="folder of .txt / .md / .pdf documents")
         sp.add_argument("questions", help="JSONL: {question, evidence, [source], [answerable]}")
-        sp.add_argument("--retriever", choices=["bm25", "embed", "hybrid"], default="bm25")
+        sp.add_argument("--retriever", choices=["bm25", "embed", "hybrid", "bm25+rerank", "hybrid+rerank"], default="bm25")
         sp.add_argument("-k", type=int, nargs="+", default=[1, 3, 5, 8])
         sp.add_argument("--overlap", type=int, default=250)
         sp.add_argument("--json", action="store_true")

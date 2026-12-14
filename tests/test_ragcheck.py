@@ -8,7 +8,7 @@ from ragcheck.chunking import chunk_text
 from ragcheck.cli import main
 from ragcheck.docs import Chunk, load_chunks
 from ragcheck.evaluate import evaluate
-from ragcheck.retrieval import BM25, Hybrid, tokenize
+from ragcheck.retrieval import BM25, Hybrid, Rerank, rerank_order, tokenize
 
 
 # ---- chunking ----
@@ -175,3 +175,31 @@ def test_meeting_heldout_questions_do_not_overlap_the_tuning_questions():
     dev = {q["question"] for q in metrics.load_questions(base / "dev_questions.jsonl")}
     held = metrics.load_questions(base / "heldout_questions.jsonl")
     assert len(held) >= 30 and not dev & {q["question"] for q in held}
+
+
+# ---- cross-encoder reranking (model stubbed: no download in CI) ----
+class _StubModel:
+    def predict(self, pairs, show_progress_bar=False):
+        return [1.0 if "right" in text else 0.0 for _, text in pairs]
+
+
+def _stub_rerank(first, texts, depth=3):
+    r = Rerank.__new__(Rerank)
+    r.first, r.depth, r.model, r.name = first, depth, _StubModel(), "stub+rerank"
+    r.chunks = [Chunk("d", i, t) for i, t in enumerate(texts)]
+    return r
+
+
+def test_rerank_promotes_the_chunk_the_model_prefers():
+    r = _stub_rerank(_Fixed([0, 1, 2], 0.0), ["wrong a", "wrong b", "the right one"])
+    top, signal = r.search("q", 2)
+    assert top[0] == 2 and signal == 1.0
+
+
+def test_rerank_only_reorders_the_first_stage_candidates():
+    r = _stub_rerank(_Fixed([0, 1, 2, 3], 0.0), ["a", "b", "c", "right but outside depth"], depth=3)
+    assert 3 not in r.search("q", 3)[0]
+
+
+def test_rerank_order_is_stable_on_ties():
+    assert rerank_order([7, 8, 9], [0.5, 0.5, 0.9]) == [9, 7, 8]

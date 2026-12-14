@@ -81,7 +81,35 @@ class Hybrid:
         return sorted(score, key=lambda i: (-score[i], i))[:k], (sa + sb) / 2
 
 
+class Rerank:
+    """Second stage: take the first retriever's top `depth` chunks and re-order them with a cross-encoder, which reads the
+    question and each chunk together (slower, but it understands paraphrases that word matching and small embeddings miss).
+    signal = the cross-encoder's score for its best chunk (a raw logit; only the ordering matters for abstention)."""
+
+    def __init__(self, first, chunks: list[Chunk], depth: int = 20, model="cross-encoder/ms-marco-MiniLM-L-6-v2"):
+        try:
+            from sentence_transformers import CrossEncoder
+        except ImportError as exc:
+            raise RuntimeError("reranking needs sentence-transformers:  pip install 'ragcheck[embed]'") from exc
+        self.first, self.chunks, self.depth = first, chunks, depth
+        self.model = CrossEncoder(model)
+        self.name = f"{first.name}+rerank"
+
+    def search(self, query: str, k: int):
+        cand, _ = self.first.search(query, max(self.depth, k))
+        scores = self.model.predict([(query, self.chunks[i].text) for i in cand], show_progress_bar=False)
+        order = sorted(range(len(cand)), key=lambda j: (-float(scores[j]), j))
+        return [cand[j] for j in order][:k], float(scores[order[0]])
+
+
+def rerank_order(candidates: list[int], scores) -> list[int]:
+    """Pure helper (kept for tests): candidate ids sorted by descending score, ties by original position."""
+    return [candidates[j] for j in sorted(range(len(candidates)), key=lambda j: (-float(scores[j]), j))]
+
+
 def build(kind: str, chunks: list[Chunk]):
+    if kind in ("bm25+rerank", "hybrid+rerank"):
+        return Rerank(build(kind.split("+")[0], chunks), chunks)
     if kind == "bm25":
         return BM25(chunks)
     if kind == "embed":

@@ -58,11 +58,11 @@ What it reports:
 
 `examples/` holds a small fictional handbook with 23 answerable and 8 unanswerable questions. It is a smoke test, not a benchmark: 5 chunks is easy to search. Real use needs your own documents and 30+ questions (more is better). CI runs the tool on the demo and enforces a quality bar; 16 tests cover chunking, BM25, the metrics, the command line, and a deliberately broken retriever (the metrics must fall when retrieval is broken).
 
-BM25 is the built-in retriever; `--retriever embed` uses the same all-MiniLM-L6-v2 model as the notebooks, and `--retriever hybrid` fuses the two (reciprocal-rank fusion). This does not replace the LLM-graded notebooks: it checks retrieval, not whether the generated answer is faithful.
+BM25 is the built-in retriever; `--retriever embed` uses the same all-MiniLM-L6-v2 model as the notebooks, `--retriever hybrid` fuses the two (reciprocal-rank fusion), and `bm25+rerank` or `hybrid+rerank` re-orders the top 20 with a cross-encoder (needs `ragcheck[embed]`). This does not replace the LLM-graded notebooks: it checks retrieval, not whether the generated answer is faithful.
 
 ### The two corpora are studied separately
 
-* **Meeting transcript** (the focus, and the harder one): [examples/meeting/README.md](examples/meeting/README.md). Retrieval from informal speech is much weaker. Tuning set, a separate held-out set that was scored once, three retrievers (BM25, embeddings, hybrid), chunk sizes, and an honest list of what still fails.
+* **Meeting transcript** (the focus, and the harder one): [examples/meeting/README.md](examples/meeting/README.md). Retrieval from informal speech is much weaker. Tuning set, a separate held-out set, four retrievers, chunk sizes, and an honest list of what still fails. A reranker lifts the right-chunk-first rate from 43% to 82%.
 * **Physics papers**: [examples/physics/README.md](examples/physics/README.md). Retrieval from clean text is easy (BM25 hit@5 of 1.00).
 
 Both read their own question files; neither depends on the other.

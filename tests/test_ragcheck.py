@@ -8,7 +8,7 @@ from ragcheck.chunking import chunk_text
 from ragcheck.cli import main
 from ragcheck.docs import Chunk, load_chunks
 from ragcheck.evaluate import evaluate
-from ragcheck.retrieval import BM25, tokenize
+from ragcheck.retrieval import BM25, Hybrid, tokenize
 
 
 # ---- chunking ----
@@ -142,6 +142,36 @@ def test_cli_sweep_and_errors(corpus, capsys):
 @pytest.mark.parametrize("name", ["meeting", "physics"])
 def test_shipped_question_sets_are_valid(name):
     from pathlib import Path
-    qs = metrics.load_questions(Path(__file__).resolve().parents[1] / "examples" / "real" / f"{name}_questions.jsonl")
+    qs = metrics.load_questions(Path(__file__).resolve().parents[1] / "examples" / name / ("dev_questions.jsonl" if name == "meeting" else "questions.jsonl"))
     texts = [q["question"] for q in qs]
     assert len(set(texts)) == len(texts) and sum(q["answerable"] for q in qs) >= 24 and sum(not q["answerable"] for q in qs) >= 10
+
+
+# ---- hybrid retrieval (reciprocal-rank fusion) ----
+class _Fixed:
+    def __init__(self, order, signal): self.order, self.signal = order, signal
+    def search(self, q, k): return self.order[:k], self.signal
+
+
+def test_hybrid_finds_what_either_retriever_finds():
+    h = Hybrid(_Fixed([5, 1, 2, 3], 0.2), _Fixed([9, 8, 7, 6], 0.6))
+    assert set(h.search("q", 2)[0]) == {5, 9}                       # each retriever's best choice survives fusion
+    assert h.search("q", 2)[1] == pytest.approx(0.4)                # mean of the two signals
+
+
+def test_hybrid_rewards_agreement():
+    h = Hybrid(_Fixed([1, 2, 3], 0), _Fixed([4, 2, 5], 0))
+    assert h.search("q", 1)[0] == [2]                               # chunk 2 is ranked by both
+
+
+def test_hybrid_is_deterministic_on_ties():
+    h = Hybrid(_Fixed([1, 2], 0), _Fixed([2, 1], 0))
+    assert h.search("q", 2) == h.search("q", 2)
+
+
+def test_meeting_heldout_questions_do_not_overlap_the_tuning_questions():
+    from pathlib import Path
+    base = Path(__file__).resolve().parents[1] / "examples" / "meeting"
+    dev = {q["question"] for q in metrics.load_questions(base / "dev_questions.jsonl")}
+    held = metrics.load_questions(base / "heldout_questions.jsonl")
+    assert len(held) >= 30 and not dev & {q["question"] for q in held}

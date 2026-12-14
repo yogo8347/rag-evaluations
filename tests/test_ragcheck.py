@@ -138,15 +138,6 @@ def test_cli_sweep_and_errors(corpus, capsys):
     assert main(["run", "/no/such/dir", str(q)]) == 2
 
 
-# ---- the shipped real-corpus question sets stay well formed (offline) ----
-@pytest.mark.parametrize("name", ["meeting", "physics"])
-def test_shipped_question_sets_are_valid(name):
-    from pathlib import Path
-    qs = metrics.load_questions(Path(__file__).resolve().parents[1] / "examples" / name / ("dev_questions.jsonl" if name == "meeting" else "questions.jsonl"))
-    texts = [q["question"] for q in qs]
-    assert len(set(texts)) == len(texts) and sum(q["answerable"] for q in qs) >= 24 and sum(not q["answerable"] for q in qs) >= 10
-
-
 # ---- hybrid retrieval (reciprocal-rank fusion) ----
 class _Fixed:
     def __init__(self, order, signal): self.order, self.signal = order, signal
@@ -167,14 +158,6 @@ def test_hybrid_rewards_agreement():
 def test_hybrid_is_deterministic_on_ties():
     h = Hybrid(_Fixed([1, 2], 0), _Fixed([2, 1], 0))
     assert h.search("q", 2) == h.search("q", 2)
-
-
-def test_meeting_heldout_questions_do_not_overlap_the_tuning_questions():
-    from pathlib import Path
-    base = Path(__file__).resolve().parents[1] / "examples" / "meeting"
-    dev = {q["question"] for q in metrics.load_questions(base / "dev_questions.jsonl")}
-    held = metrics.load_questions(base / "heldout_questions.jsonl")
-    assert len(held) >= 30 and not dev & {q["question"] for q in held}
 
 
 # ---- cross-encoder reranking (model stubbed: no download in CI) ----

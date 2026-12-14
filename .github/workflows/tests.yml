@@ -1,0 +1,21 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install . pytest pyflakes
+      - run: python -m pyflakes ragcheck tests
+      - run: pytest -q
+      - name: Run the installed command on the demo corpus and enforce a quality bar
+        run: ragcheck run examples/corpus examples/questions.jsonl --fail-under hit@3=0.9 mrr=0.8 auroc=0.85

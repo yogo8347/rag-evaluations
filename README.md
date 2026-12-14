@@ -36,3 +36,27 @@ Four open-access arXiv papers (topological insulators, quantum spin liquids, tim
 - Questions are generated from the same chunks the chatbot searches, and the grader is the same model family, so treat the numbers as a sanity check, not a benchmark.
 - In the meeting test the baseline was allowed to say "I don't know", so it does not measure hallucination. The physics baseline was forced to answer.
 - Run once with a single random seed.
+
+## `ragcheck`: a daily-use retrieval check (no LLM, no API key)
+
+The notebooks above grade final answers with an LLM, which is slow, costs quota and is noisy at 20 questions. Most RAG failures are retrieval failures, so `ragcheck` measures that part directly, in about a second, and can run on every change.
+
+```bash
+pip install "git+https://github.com/yogo8347/rag-evaluations"        # add [pdf] for PDFs, [embed] for sentence-transformers
+ragcheck run docs/ questions.jsonl                                   # hit@k, MRR, abstention, with 95% intervals
+ragcheck run docs/ questions.jsonl --fail-under hit@5=0.85 mrr=0.6   # exit code 1 if quality drops: use it in CI
+ragcheck run docs/ questions.jsonl --save base.json                  # later: --baseline base.json fails on a real regression
+ragcheck sweep docs/ questions.jsonl --chunk-sizes 400 800 1250      # compare chunking choices
+```
+
+`questions.jsonl` has one question per line: `{"question": "...", "evidence": "a short phrase the right passage contains", "source": "file.txt"}`. Because correctness is judged by the evidence phrase, you can change chunk size, overlap or retriever and compare fairly. Add `"answerable": false` (no evidence needed) for questions the documents cannot answer.
+
+What it reports:
+* **hit@k and MRR**: is the evidence in the top k chunks, and how high does it rank? Each hit rate comes with a bootstrap 95% interval, so a 16 versus 17 difference is shown to be noise.
+* **Abstention**: for questions with no answer in the documents, how well the retriever's match signal separates them from answerable ones (AUROC), and a threshold below which your chatbot should say "I don't know", with what it would keep and refuse. The demo shows the signal is useful but imperfect: refusing 75% of unanswerable questions costs 13% of answerable ones.
+* **Warnings** when there are too few questions to trust the numbers.
+
+`examples/` holds a small fictional handbook with 23 answerable and 8 unanswerable questions. It is a smoke test, not a benchmark: 5 chunks is easy to search. Real use needs your own documents and 30+ questions (more is better). CI runs the tool on the demo and enforces a quality bar; 16 tests cover chunking, BM25, the metrics, the command line, and a deliberately broken retriever (the metrics must fall when retrieval is broken).
+
+BM25 is the built-in retriever; `--retriever embed` uses the same all-MiniLM-L6-v2 model as the notebooks. This does not replace the LLM-graded notebooks: it checks retrieval, not whether the generated answer is faithful.
+

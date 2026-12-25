@@ -186,3 +186,24 @@ def test_rerank_only_reorders_the_first_stage_candidates():
 
 def test_rerank_order_is_stable_on_ties():
     assert rerank_order([7, 8, 9], [0.5, 0.5, 0.9]) == [9, 7, 8]
+
+
+# ---- non-English text ----
+def test_non_latin_text_is_searched_and_never_counts_as_a_free_hit(tmp_path):
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "a.txt").write_text("दिल्ली भारत की राजधानी है।", encoding="utf-8")
+    (docs / "b.txt").write_text("पानी सौ डिग्री पर उबलता है।", encoding="utf-8")
+    q = tmp_path / "q.jsonl"
+    q.write_text("\n".join(json.dumps({"question": "पानी कितनी डिग्री पर उबलता है?", "evidence": e}) for e in ["सौ डिग्री", "चाँद पर मानव"]), encoding="utf-8")
+    report = evaluate(docs, q, ks=(1,))
+    assert report["retrieval"]["hit_rate"]["1"]["value"] == 0.5      # the real phrase is found at rank 1, the absent one never
+    assert tokenize("Café \ufb01le हिन्दी") == ["café", "file", "हिन्दी"]
+    assert metrics.norm("Caf\u00e9") == metrics.norm("Cafe\u0301") != metrics.norm("Caf")
+
+
+def test_evidence_without_letters_or_digits_is_rejected(tmp_path):
+    q = tmp_path / "q.jsonl"
+    q.write_text(json.dumps({"question": "what tolerance?", "evidence": "±"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="letters or digits"):
+        metrics.load_questions(q)

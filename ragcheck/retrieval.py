@@ -4,19 +4,17 @@ that signal is what a chatbot can use to say "I don't know"."""
 from __future__ import annotations
 
 import math
-import re
 from collections import Counter
 
 import numpy as np
 
-from .docs import Chunk
+from .docs import Chunk, words
 
-_TOKEN = re.compile(r"[a-z0-9]+")
 STOP = frozenset("a an the of to in on for and or is are was were be been it its this that these those with as by at from what which who whom how why when where does did do has have had not no".split())
 
 
 def tokenize(text: str) -> list[str]:
-    return [t for t in _TOKEN.findall(text.lower()) if t not in STOP]
+    return [t for t in words(text) if t not in STOP]
 
 
 class BM25:
@@ -26,7 +24,7 @@ class BM25:
         self.k1, self.b = k1, b
         self.docs = [Counter(tokenize(c.text)) for c in chunks]
         self.len = np.array([sum(d.values()) for d in self.docs], dtype=float)
-        self.avg = self.len.mean() if len(self.len) else 1.0
+        self.avg = (self.len.mean() if len(self.len) else 0.0) or 1.0    # documents with no words must not divide by zero
         df = Counter(t for d in self.docs for t in d)
         n = len(self.docs)
         self.idf = {t: math.log(1 + (n - f + 0.5) / (f + 0.5)) for t, f in df.items()}

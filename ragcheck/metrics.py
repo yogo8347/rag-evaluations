@@ -2,18 +2,14 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import numpy as np
 
-from .docs import Chunk
-
-_NORM = re.compile(r"[^a-z0-9]+")
-
+from .docs import Chunk, words
 
 def norm(s: str) -> str:
-    return _NORM.sub(" ", s.lower()).strip()
+    return " ".join(words(s))
 
 
 def load_questions(path) -> list[dict]:
@@ -32,6 +28,8 @@ def load_questions(path) -> list[dict]:
         r.setdefault("answerable", True)
         if r["answerable"] and not r.get("evidence"):
             raise ValueError(f"{path} line {n}: answerable questions need an 'evidence' phrase (use \"answerable\": false for out-of-scope ones)")
+        if r["answerable"] and not norm(r["evidence"]):
+            raise ValueError(f"{path} line {n}: 'evidence' has no letters or digits, so it would match every chunk")
         rows.append(r)
     if not rows:
         raise ValueError(f"{path} has no questions")

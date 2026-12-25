@@ -1,10 +1,17 @@
 """Load a folder of documents into chunks. .txt and .md always; .pdf if pypdf is installed (pip install ragcheck[pdf])."""
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
 from .chunking import chunk_text
+
+
+def words(text: str) -> list[str]:
+    """Lower-cased words in any script. Combining marks stay in the word (Hindi vowel signs are marks, which the regex word class skips)."""
+    text = unicodedata.normalize("NFKC", text).casefold()      # NFKC also turns PDF ligatures and composed accents into one form
+    return "".join(c if unicodedata.category(c)[0] in "LMN" else " " for c in text).split()
 
 
 @dataclass(frozen=True)
